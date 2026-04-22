@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fixed Asset Audit System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+    <header class="app-header">
+        <div>
+            <h2>Fixed Asset Audit Workspace V1.0 (Created by: Beetmopper)</h2>
+            <p class="subtitle">Cut-off, Depreciation Engine & Excel Export</p>
+        </div>
+        <button class="btn btn-success" onclick="copyTableToExcel()">📋 Copy Table to Excel</button>
+    </header>
+    
+    <div class="input-grid">
+        <div class="card">
+            <div class="card-header">
+                <h3>Manual Asset Entry</h3>
+            </div>
+            <div class="card-body">
+                <div class="form-group">
+                    <label>Nama Aset / Deskripsi</label>
+                    <input type="text" id="m-nama" placeholder="Contoh: AC Daikin 2 PK">
+                </div>
+                <div class="form-group">
+                    <label>Kategori Aset</label>
+                    <select id="m-kategori">
+                        <option value="Inventaris Kantor">Inventaris Kantor</option>
+                        <option value="Elektronik & IT">Elektronik & IT</option>
+                        <option value="Kendaraan">Kendaraan</option>
+                        <option value="Mesin & Alat">Mesin & Alat</option>
+                        <option value="Bangunan">Bangunan</option>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Umur Ekonomis</label>
+                        <div class="input-group">
+                            <input type="number" id="m-umur" value="48" min="0" style="width: 50%;">
+                            <select id="m-satuan-umur" style="width: 50%;">
+                                <option value="Bulan">Bulan</option>
+                                <option value="Tahun">Tahun</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Tanggal Perolehan</label>
+                        <input type="date" id="m-tgl">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Harga Perolehan (Rp)</label>
+                        <input type="number" id="m-harga" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label>Nilai Sisa / Residu (Rp)</label>
+                        <input type="number" id="m-residu" value="0">
+                    </div>
+                </div>
+                <button class="btn btn-outline btn-block" onclick="tambahManual()">+ Tambahkan Aset</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h3>Bulk Import (Excel)</h3>
+                <button class="btn btn-text" onclick="downloadTemplate()">⬇️ Download Template Tabel</button>
+            </div>
+            <div class="card-body">
+                <div class="alert-box form-row">
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label style="color: var(--brand-primary);">Format Tanggal Excel:</label>
+                        <select id="excel-date-format">
+                            <option value="DD/MM/YYYY">DD/MM/YYYY (Indo) Cth: 15/01/2024</option>
+                            <option value="MM/DD/YYYY">MM/DD/YYYY (US) Cth: 01/15/2024</option>
+                            <option value="YYYY-MM-DD">YYYY-MM-DD (Standar) Cth: 2024-01-15</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label style="color: var(--brand-primary);">Satuan Umur di Excel:</label>
+                        <select id="excel-unit-format">
+                            <option value="Bulan">Dalam Satuan Bulan (Cth: 48)</option>
+                            <option value="Tahun">Dalam Satuan Tahun (Cth: 4)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Format: Nama [TAB] Kategori [TAB] Umur [TAB] Tgl [TAB] Harga [TAB] Residu</label>
+                    <textarea id="excel-input" placeholder="Paste data dari buku besar (ledger) klien di sini..."></textarea>
+                </div>
+                <button class="btn btn-primary btn-block" onclick="prosesExcel()">Proses Data Excel ⬇️</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="card audit-controls">
+        <div class="control-item">
+            <label>📅 Audit Cut-off Date</label>
+            <input type="date" id="audit-date" value="2025-12-31" onchange="renderTable()">
+        </div>
+        <div class="control-item">
+            <label>🔍 Filter Berdasarkan Kategori</label>
+            <select id="filter-kategori" onchange="renderTable()">
+                <option value="Semua">Tampilkan Semua Kategori</option>
+            </select>
+        </div>
+        <div class="control-item text-right">
+            <button class="btn btn-danger-sm" onclick="resetData()" style="padding: 10px 15px;">🗑️ Kosongkan Tabel</button>
+        </div>
+    </div>
+
+    <div class="card table-container">
+        <table id="audit-table">
+            <thead>
+                <tr>
+                    <th>Deskripsi Aset</th>
+                    <th>Kategori</th>
+                    <th>Tgl Perolehan</th>
+                    <th class="text-right">Harga Perolehan (Rp)</th>
+                    <th class="text-center">Masa Pakai</th>
+                    <th class="text-right">Akum. Penyusutan (Rp)</th>
+                    <th class="text-right">Nilai Buku / NBV (Rp)</th>
+                    <th class="text-center">Status</th>
+                    <th class="text-center col-aksi">Aksi</th>
+                </tr>
+            </thead>
+            <tbody id="table-body">
+                </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="3" class="text-right">TOTAL KESELURUHAN KERTAS KERJA</td>
+                    <td id="tot-harga" class="text-right">0</td>
+                    <td></td>
+                    <td id="tot-akum" class="text-right text-danger">0</td>
+                    <td id="tot-nbv" class="text-right text-success">0</td>
+                    <td></td>
+                    <td class="col-aksi"></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <div class="summary-grid">
+        <div class="summary-card" style="border-top: 4px solid var(--brand-primary);">
+            <div class="summary-title">TOTAL ACQUISITION COST</div>
+            <div class="summary-value" id="sum-harga">Rp 0</div>
+        </div>
+        <div class="summary-card" style="border-top: 4px solid var(--danger);">
+            <div class="summary-title">TOTAL ACCUMULATED DEPRECIATION</div>
+            <div class="summary-value text-danger" id="sum-akum">Rp 0</div>
+        </div>
+        <div class="summary-card" style="border-top: 4px solid var(--success);">
+            <div class="summary-title">TOTAL NET BOOK VALUE (NBV)</div>
+            <div class="summary-value text-success" id="sum-nbv">Rp 0</div>
+        </div>
+    </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
